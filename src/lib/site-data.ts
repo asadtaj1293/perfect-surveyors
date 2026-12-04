@@ -4,7 +4,7 @@ export const businessContact = {
   email: "asadtaj1293@gmail.com",
 } as const;
 
-export const brandName = "Perfect Surveyors";
+export const brandName = "Rising Surveyors";
 
 export const serviceGroups = [
   {

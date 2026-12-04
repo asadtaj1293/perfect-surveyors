@@ -1,6 +1,6 @@
-# Perfect Surveyors website
+# Rising Surveyors website
 
-A responsive Next.js website for Perfect Surveyors, built with the App Router
+A responsive Next.js website for Rising Surveyors, built with the App Router
 and TypeScript. The site includes company information, a service catalogue,
 individual service pages, and a server-validated consultation form.
 
@@ -70,7 +70,7 @@ framing, referrer and browser-permission security headers.
 ## Routes
 
 - `/` — Home
-- `/about` — About Perfect Surveyors
+- `/about` — About Rising Surveyors
 - `/services` — Services overview
 - `/services/property-surveying` — Property surveying
 - `/services/quantity-surveying` — Quantity surveying

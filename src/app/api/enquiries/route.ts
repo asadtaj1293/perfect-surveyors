@@ -5,12 +5,7 @@ import { businessContact } from "@/lib/site-data";
 
 export const runtime = "nodejs";
 
-const allowedServices = new Set([
-  "Property Surveying",
-  "Quantity Surveying",
-  "Retrofit",
-  "Other",
-]);
+const allowedSurveyTypes = new Set(["Level 2 Survey", "Level 3 Survey"]);
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const limits = new Map<string, { count: number; expiresAt: number }>();
 const rateLimitWindow = 15 * 60 * 1000;
@@ -19,14 +14,15 @@ const maxRequestBytes = 16_384;
 const controlCharacters = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 
 type Enquiry = {
-  name: string;
+  firstName: string;
+  lastName: string;
   email: string;
   phone: string;
-  company: string;
-  service: string;
-  preferredDate: string;
-  preferredTime: string;
-  message: string;
+  propertyAddress: string;
+  propertyValue: string;
+  surveyType: string;
+  instructions: string;
+  marketingConsent: boolean;
 };
 
 function errorResponse(message: string, status: number) {
@@ -51,13 +47,6 @@ function applyRateLimit(ip: string, now: number) {
   return true;
 }
 
-function isValidDate(value: string) {
-  if (!value) return true;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00.000Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
-}
-
 function parseEnquiry(payload: unknown): Enquiry | null {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     return null;
@@ -65,43 +54,49 @@ function parseEnquiry(payload: unknown): Enquiry | null {
   const body = payload as Record<string, unknown>;
   const clean = (value: unknown) =>
     typeof value === "string" ? value.replace(controlCharacters, "").trim() : "";
-  const name = clean(body.name);
+  const firstName = clean(body.firstName);
+  const lastName = clean(body.lastName);
   const email = clean(body.email);
   const phone = clean(body.phone);
-  const company = clean(body.company);
-  const service = typeof body.service === "string" ? body.service : "";
-  const preferredDate = clean(body.preferredDate);
-  const preferredTime = clean(body.preferredTime);
-  const message = clean(body.message);
+  const propertyAddress = clean(body.propertyAddress);
+  const propertyValue = clean(body.propertyValue);
+  const surveyType = typeof body.surveyType === "string" ? body.surveyType : "";
+  const instructions = clean(body.instructions);
 
   if (
-    name.length < 2 ||
-    name.length > 100 ||
+    firstName.length < 1 ||
+    firstName.length > 50 ||
+    lastName.length < 1 ||
+    lastName.length > 50 ||
     email.length > 254 ||
     !emailPattern.test(email) ||
+    phone.length < 7 ||
     phone.length > 30 ||
-    !/^\+?[\d\s().-]*$/.test(phone) ||
-    company.length > 120 ||
-    !allowedServices.has(service) ||
-    !isValidDate(preferredDate) ||
-    !["", "Morning", "Afternoon"].includes(preferredTime) ||
-    message.length < 10 ||
-    message.length > 2000 ||
+    !/^\+?[\d\s().-]+$/.test(phone) ||
+    propertyAddress.length < 3 ||
+    propertyAddress.length > 200 ||
+    !/^\d{1,10}$/.test(propertyValue) ||
+    Number(propertyValue) < 1 ||
+    Number(propertyValue) > 1_000_000_000 ||
+    !allowedSurveyTypes.has(surveyType) ||
+    instructions.length > 2000 ||
     body.consent !== "on" ||
+    (body.marketingConsent !== undefined && body.marketingConsent !== "on") ||
     (typeof body.website === "string" && body.website.trim() !== "")
   ) {
     return null;
   }
 
   return {
-    name,
+    firstName,
+    lastName,
     email,
     phone,
-    company,
-    service,
-    preferredDate,
-    preferredTime,
-    message,
+    propertyAddress,
+    propertyValue,
+    surveyType,
+    instructions,
+    marketingConsent: body.marketingConsent === "on",
   };
 }
 
@@ -161,19 +156,23 @@ export async function POST(request: Request) {
   }
 
   const reference = randomUUID().slice(0, 8).toUpperCase();
+  const formattedPropertyValue = new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency: "GBP",
+  }).format(Number(enquiry.propertyValue));
   const message = [
-    `New website enquiry (${reference})`,
+    `New survey quote request (${reference})`,
     "",
-    `Name: ${enquiry.name}`,
+    `Name: ${enquiry.firstName} ${enquiry.lastName}`,
     `Email: ${enquiry.email}`,
-    `Phone: ${enquiry.phone || "Not provided"}`,
-    `Company: ${enquiry.company || "Not provided"}`,
-    `Service: ${enquiry.service}`,
-    `Preferred date: ${enquiry.preferredDate || "Not provided"}`,
-    `Preferred time: ${enquiry.preferredTime || "No preference"}`,
+    `Phone: ${enquiry.phone}`,
+    `Property address: ${enquiry.propertyAddress}`,
+    `Property value: ${formattedPropertyValue}`,
+    `Survey type: ${enquiry.surveyType}`,
+    `Marketing emails: ${enquiry.marketingConsent ? "Yes" : "No"}`,
     "",
-    "Message:",
-    enquiry.message,
+    "Special instructions:",
+    enquiry.instructions || "None provided",
   ].join("\n");
 
   try {
@@ -187,7 +186,7 @@ export async function POST(request: Request) {
         from: sender,
         to: [businessContact.email],
         reply_to: enquiry.email,
-        subject: `Website enquiry — ${enquiry.service} (${reference})`,
+        subject: `Survey quote request — ${enquiry.surveyType} (${reference})`,
         text: message,
       }),
     });

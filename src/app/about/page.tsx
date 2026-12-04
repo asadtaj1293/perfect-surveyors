@@ -6,7 +6,7 @@ import { serviceGroups } from "@/lib/site-data";
 export const metadata: Metadata = {
   title: "About",
   description:
-    "Get to know Perfect Surveyors: considered property, construction and retrofit advice for clearer decisions across the built environment.",
+    "Get to know Rising Surveyors: considered property, construction and retrofit advice for clearer decisions across the built environment.",
 };
 
 export default function AboutPage() {
@@ -30,7 +30,7 @@ export default function AboutPage() {
               what comes next.
             </h2>
             <p>
-              Perfect Surveyors brings property surveying, construction and
+              Rising Surveyors brings property surveying, construction and
               cost management, and retrofit expertise together under one roof.
               We take the time to understand what you need to know, explain what
               we find and make the next step easier to see.

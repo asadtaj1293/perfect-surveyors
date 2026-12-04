@@ -53,7 +53,7 @@ export function SiteHeader() {
               </svg>
             </span>
             <span className="brand-name">
-              PERFECT
+              RISING
               <span>SURVEYORS</span>
             </span>
           </Link>
@@ -94,7 +94,7 @@ export function SiteHeader() {
               className="button button-small button-dark nav-cta"
               href="/contact"
             >
-              Let’s talk <span aria-hidden="true">↗</span>
+              Get A Quotes <span aria-hidden="true">↗</span>
             </Link>
           </div>
         </div>
@@ -130,7 +130,7 @@ export function SiteHeader() {
                   </svg>
                 </span>
                 <span className="brand-name">
-                  PERFECT
+                  RISING
                   <span>SURVEYORS</span>
                 </span>
               </Link>

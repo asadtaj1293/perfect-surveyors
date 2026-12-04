@@ -7,7 +7,7 @@ import { serviceGroups, getGroupDetails } from "@/lib/site-data";
 export const metadata: Metadata = {
   title: "Services",
   description:
-    "Explore property surveying, quantity surveying and retrofit services from Perfect Surveyors.",
+    "Explore property surveying, quantity surveying and retrofit services from Rising Surveyors.",
 };
 
 export default function ServicesPage() {

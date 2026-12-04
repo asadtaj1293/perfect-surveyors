@@ -15,7 +15,7 @@ export function SiteFooter() {
               </svg>
             </span>
             <span className="brand-name">
-              PERFECT
+              RISING
               <span>SURVEYORS</span>
             </span>
           </Link>

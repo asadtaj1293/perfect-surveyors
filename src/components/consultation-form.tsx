@@ -2,21 +2,20 @@
 
 import { useState, type FormEvent } from "react";
 
-const services = [
-  "Property Surveying",
-  "Quantity Surveying",
-  "Retrofit",
-  "Other",
-];
-
 type SubmissionState =
   | { status: "idle" }
   | { status: "submitting" }
-  | { status: "success"; message: string; reference: string }
+  | {
+      status: "success";
+      firstName: string;
+      email: string;
+      reference: string;
+    }
   | { status: "error"; message: string };
 
 export function ConsultationForm() {
   const [state, setState] = useState<SubmissionState>({ status: "idle" });
+  const [addressUnknown, setAddressUnknown] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -24,6 +23,8 @@ export function ConsultationForm() {
 
     const form = event.currentTarget;
     const formData = new FormData(form);
+    const firstName = String(formData.get("firstName") ?? "");
+    const email = String(formData.get("email") ?? "");
     setState({ status: "submitting" });
 
     try {
@@ -49,10 +50,12 @@ export function ConsultationForm() {
 
       setState({
         status: "success",
-        message: result.message ?? "Your enquiry has been sent.",
+        firstName,
+        email,
         reference: result.reference ?? "",
       });
       form.reset();
+      setAddressUnknown(false);
     } catch {
       setState({
         status: "error",
@@ -64,147 +67,238 @@ export function ConsultationForm() {
 
   if (state.status === "success") {
     return (
-      <div aria-live="polite" className="form-success" role="status">
-        <span aria-hidden="true" className="success-check">
-          ✓
-        </span>
-        <span className="eyebrow">Enquiry received</span>
-        <h2>Thank you for getting in touch.</h2>
-        <p>{state.message}</p>
-        {state.reference && (
-          <p className="reference-number">Reference: {state.reference}</p>
-        )}
+      <div aria-live="polite" className="form-success quote-success" role="status">
+        <span aria-hidden="true" className="success-check">✓</span>
+        <span className="eyebrow">Quote request received</span>
+        <h2>Thank you, {state.firstName}!</h2>
+        <p>
+          We’ve received your survey quote request. Our team will review the
+          details and contact you at <strong>{state.email}</strong>.
+        </p>
+        {state.reference && <p className="reference-number">Reference: {state.reference}</p>}
         <button
           className="text-link button-as-link"
           onClick={() => setState({ status: "idle" })}
           type="button"
         >
-          Send another enquiry <span aria-hidden="true">↗</span>
+          Send another quote request <span aria-hidden="true">↗</span>
         </button>
       </div>
     );
   }
 
   return (
-    <form className="consultation-form" onSubmit={handleSubmit}>
+    <form className="consultation-form quote-form" onSubmit={handleSubmit}>
       <div className="form-heading">
-        <span className="eyebrow">Start a conversation</span>
-        <h2>Tell us a little about what you need.</h2>
-        <p>We’ll use these details to respond to your enquiry.</p>
+        <span className="eyebrow">Surveying requirements</span>
+        <h2>Tell us about the property</h2>
+        <p>Share a few details so we can prepare the right survey quote.</p>
       </div>
 
-      <div className="form-grid">
-        <div className="form-field">
-          <label htmlFor="full-name">
-            Full name <span aria-hidden="true">*</span>
-          </label>
-          <input
-            autoComplete="name"
-            id="full-name"
-            maxLength={100}
-            minLength={2}
-            name="name"
-            placeholder="Your name"
-            required
-          />
-        </div>
-        <div className="form-field">
-          <label htmlFor="email">
-            Email address <span aria-hidden="true">*</span>
-          </label>
-          <input
-            autoComplete="email"
-            id="email"
-            maxLength={254}
-            name="email"
-            placeholder="you@example.com"
-            required
-            type="email"
-          />
-        </div>
-        <div className="form-field">
-          <label htmlFor="phone">Phone number</label>
-          <input
-            autoComplete="tel"
-            id="phone"
-            maxLength={30}
-            name="phone"
-            placeholder="+44 (0) 20 0000 0000"
-            type="tel"
-          />
-        </div>
-        <div className="form-field">
-          <label htmlFor="company">Company or organisation</label>
-          <input
-            autoComplete="organization"
-            id="company"
-            maxLength={120}
-            name="company"
-            placeholder="Optional"
-          />
-        </div>
-        <div className="form-field">
-          <label htmlFor="service">
-            Service of interest <span aria-hidden="true">*</span>
-          </label>
-          <select defaultValue="" id="service" name="service" required>
-            <option disabled value="">
-              Choose a service
-            </option>
-            {services.map((service) => (
-              <option key={service} value={service}>
-                {service}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="form-field form-field-date">
-          <label htmlFor="preferred-date">Preferred date</label>
-          <input id="preferred-date" name="preferredDate" type="date" />
-        </div>
-        <div className="form-field">
-          <label htmlFor="preferred-time">Preferred time</label>
-          <select defaultValue="" id="preferred-time" name="preferredTime">
-            <option value="">No preference</option>
-            <option value="Morning">Morning</option>
-            <option value="Afternoon">Afternoon</option>
-          </select>
-        </div>
+      <div className="quote-fields">
         <div className="form-field form-field-full">
-          <label htmlFor="message">
-            How can we help? <span aria-hidden="true">*</span>
+          <label htmlFor="property-address">
+            Property address <span aria-hidden="true">*</span>
           </label>
+          <input
+            autoComplete="street-address"
+            id="property-address"
+            maxLength={200}
+            minLength={3}
+            name="propertyAddress"
+            placeholder={
+              addressUnknown
+                ? "Enter a town, area or postcode"
+                : "Start typing the address or postcode..."
+            }
+            required
+          />
+          <button
+            className="text-link button-as-link address-toggle"
+            onClick={() => setAddressUnknown((unknown) => !unknown)}
+            type="button"
+          >
+            {addressUnknown
+              ? "I know the exact address"
+              : "I don’t know the exact address"}
+          </button>
+        </div>
+        <div className="form-field value-field">
+          <label htmlFor="property-value">
+            Value of property <span aria-hidden="true">*</span>
+          </label>
+          <div className="currency-input">
+            <span aria-hidden="true">£</span>
+            <input
+              id="property-value"
+              inputMode="numeric"
+              max="1000000000"
+              min="1"
+              name="propertyValue"
+              placeholder="e.g. 350000"
+              required
+              type="number"
+            />
+            <span aria-hidden="true">.00</span>
+          </div>
+        </div>
+        <fieldset className="survey-options form-field-full">
+          <legend>
+            Select survey type <span aria-hidden="true">*</span>
+          </legend>
+          <div className="survey-option-grid">
+            <label className="survey-option">
+              <input
+                name="surveyType"
+                required
+                type="radio"
+                value="Level 2 Survey"
+              />
+              <span className="survey-option-content">
+                <strong>
+                  Level 2 Survey <span>(Homebuyers Survey)</span>
+                </strong>
+                <span>
+                  Inspects visible defects and can include an optional market
+                  valuation.
+                </span>
+                <span className="survey-suitability">
+                  <strong>Not usually suitable for:</strong>
+                  <span>Listed buildings</span>
+                  <span>Pre-1945 properties</span>
+                  <span>
+                    Substantially altered or renovated properties
+                  </span>
+                </span>
+                <span className="survey-radio-label">HomeBuyer Report</span>
+              </span>
+            </label>
+            <label className="survey-option">
+              <input
+                name="surveyType"
+                required
+                type="radio"
+                value="Level 3 Survey"
+              />
+              <span className="survey-option-content">
+                <strong>
+                  Level 3 Survey <span>(Building Survey)</span>
+                </strong>
+                <span>
+                  A detailed report on the property’s condition, defects and
+                  repair options.
+                </span>
+                <span className="survey-suitability">
+                  <strong>
+                    Suitable for all buildings, including listed, older,
+                    substantially altered or renovated properties.
+                  </strong>
+                </span>
+                <span className="survey-radio-label">Building Survey</span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+        <div className="form-field form-field-full">
+          <label htmlFor="instructions">Special instructions</label>
           <textarea
-            id="message"
+            id="instructions"
             maxLength={2000}
-            minLength={10}
-            name="message"
-            placeholder="A few details about your property or project..."
-            required
-            rows={5}
+            name="instructions"
+            placeholder="List specific concerns, e.g. damp, roof, cracks or listed building..."
+            rows={4}
           />
-          <span className="field-hint">10–2,000 characters</span>
-        </div>
-        <div aria-hidden="true" className="honeypot">
-          <label htmlFor="website">Leave this field empty</label>
-          <input
-            autoComplete="off"
-            id="website"
-            name="website"
-            tabIndex={-1}
-          />
-        </div>
-        <div className="form-field form-field-full">
-          <label className="consent-label" htmlFor="consent">
-            <input id="consent" name="consent" required type="checkbox" />
-            <span>
-              I agree to be contacted about this enquiry. My details will be
-              sent to the enquiry email service and used to respond to my
-              request.
-            </span>
-          </label>
         </div>
       </div>
+
+      <section aria-labelledby="your-details-title" className="quote-details">
+        <div className="form-heading">
+          <span className="eyebrow">Your details</span>
+          <h2 id="your-details-title">Where should we send your quote?</h2>
+          <p>We’ll only use your details to respond to this request.</p>
+        </div>
+        <div className="form-grid">
+          <div className="form-field">
+            <label htmlFor="first-name">
+              First name <span aria-hidden="true">*</span>
+            </label>
+            <input
+              autoComplete="given-name"
+              id="first-name"
+              maxLength={50}
+              minLength={1}
+              name="firstName"
+              required
+            />
+          </div>
+          <div className="form-field">
+            <label htmlFor="last-name">
+              Last name <span aria-hidden="true">*</span>
+            </label>
+            <input
+              autoComplete="family-name"
+              id="last-name"
+              maxLength={50}
+              minLength={1}
+              name="lastName"
+              required
+            />
+          </div>
+          <div className="form-field">
+            <label htmlFor="email">
+              Email address <span aria-hidden="true">*</span>
+            </label>
+            <input
+              autoComplete="email"
+              id="email"
+              maxLength={254}
+              name="email"
+              required
+              type="email"
+            />
+          </div>
+          <div className="form-field">
+            <label htmlFor="phone">
+              Phone number <span aria-hidden="true">*</span>
+            </label>
+            <input
+              autoComplete="tel"
+              id="phone"
+              maxLength={30}
+              name="phone"
+              required
+              type="tel"
+            />
+          </div>
+          <div aria-hidden="true" className="honeypot">
+            <label htmlFor="website">Leave this field empty</label>
+            <input
+              autoComplete="off"
+              id="website"
+              name="website"
+              tabIndex={-1}
+            />
+          </div>
+          <div className="form-field form-field-full">
+            <label className="consent-label" htmlFor="consent">
+              <input id="consent" name="consent" required type="checkbox" />
+              <span>I agree to be contacted about this quote request.</span>
+            </label>
+          </div>
+          <div className="form-field form-field-full">
+            <label className="consent-label" htmlFor="marketing-consent">
+              <input
+                id="marketing-consent"
+                name="marketingConsent"
+                type="checkbox"
+              />
+              <span>
+                Yes, I’d like occasional property and homebuyer advice by email.
+              </span>
+            </label>
+          </div>
+        </div>
+      </section>
 
       {state.status === "error" && (
         <p aria-live="polite" className="form-error" role="alert">
@@ -212,7 +306,7 @@ export function ConsultationForm() {
         </p>
       )}
 
-      <div className="form-submit-row">
+      <div className="form-submit-row quote-submit-row">
         <button
           className="button button-dark"
           disabled={state.status === "submitting"}
@@ -220,17 +314,14 @@ export function ConsultationForm() {
         >
           {state.status === "submitting" ? (
             <>
-              Sending enquiry <span aria-hidden="true" className="loading-dot" />
+              Sending request <span aria-hidden="true" className="loading-dot" />
             </>
           ) : (
             <>
-              Send enquiry <span aria-hidden="true">↗</span>
+              Get A Quotes <span aria-hidden="true">↗</span>
             </>
           )}
         </button>
-        <span className="form-privacy">
-          Enquiry details are sent securely to the configured email service.
-        </span>
       </div>
     </form>
   );
